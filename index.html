@@ -95,18 +95,19 @@ input.in{width:100%;font-size:36px;font-weight:800;text-align:center;border:3px 
 
 <section id="pin" class="hide">
   <h1>Aventuras do Rafa</h1>
-  <p class="sub">Escreve o PIN da família para carregar o progresso.</p>
+  <p class="sub">Escreve o PIN para sincronizar o progresso entre aparelhos. É o PIN que definiste na Cloudflare.</p>
   <div class="stage">
     <input class="in" id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN">
     <button class="cta" id="pinOk">Entrar</button>
     <div class="msg" id="pinMsg" aria-live="polite"></div>
-    <button class="small" id="pinSkip" style="margin-top:10px;width:100%">Jogar sem nuvem</button>
+    <button class="small" id="pinSkip" style="margin-top:10px;width:100%">Voltar</button>
   </div>
 </section>
 
 <section id="world" class="hide">
   <button class="back" data-home>← Mapa</button>
   <h1 id="wTitle"></h1>
+  <p class="sub" id="vnote"></p>
   <p class="sub">Escolhe o nível e o jogo.</p>
   <div class="chips" id="chips"></div>
   <div class="chips" id="topics" style="flex-wrap:wrap"></div>
@@ -170,6 +171,8 @@ input.in{width:100%;font-size:36px;font-weight:800;text-align:center;border:3px 
   <h2>Palavras a reforçar</h2><p id="topWords"></p>
   <h2>Últimas sessões</h2><table id="logTable"></table>
   <h2>Nível máximo de cada mundo</h2><div id="lvls"></div>
+  <button class="small" id="syncBtn" style="width:100%;margin-top:16px">☁️ Sincronizar</button>
+  <button class="small hide" id="syncOff" style="width:100%;margin-top:8px">Desligar a nuvem neste aparelho</button>
   <button class="small" id="reset" style="width:100%;margin-top:16px">Apagar progresso</button>
 </section>
 </main>
@@ -206,7 +209,10 @@ function fill(it){return it.p.replace("_",it.a)}
 function wrong(it){return it.p.replace("_",OTHER[it.a])}
 function show(id){stopAll();["home","pin","world","play","mem","write","catch","end","shop","parent"].forEach(function(s){$(s).classList.toggle("hide",s!==id)});hud();window.scrollTo&&window.scrollTo(0,0)}
 function hud(){$("sStars").textContent=S.stars;$("sCoins").textContent=S.coins;$("sStreak").textContent=S.streak;$("hat").textContent=S.worn;$("hello").textContent=rnd(HELLO)}
-function say(w,lg){lg=lg||'pt-PT';try{var u=new SpeechSynthesisUtterance(w);u.lang=lg;u.rate=.75;var v=speechSynthesis.getVoices();var p=v.filter(function(x){return x.lang.replace('_','-')===lg})[0]||v.filter(function(x){return x.lang.indexOf(lg.slice(0,2))===0})[0];if(p)u.voice=p;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function say(w,lg){lg=lg||'pt-PT';try{var ss=window.speechSynthesis,pre=lg.slice(0,2),n=function(x){return x.lang.replace('_','-')},v=ss.getVoices().filter(function(x){return n(x).indexOf(pre)===0}),p=v.filter(function(x){return n(x)===lg&&x.localService})[0]||v.filter(function(x){return n(x)===lg})[0]||v.filter(function(x){return x.localService})[0]||v[0];
+ var go=function(voice,tries){var u=new SpeechSynthesisUtterance(w);u.lang=voice?voice.lang:lg;u.rate=.75;if(voice)u.voice=voice;u.onerror=function(e){if(tries<1&&e.error!=='canceled'&&e.error!=='interrupted')go(null,tries+1)};ss.speak(u)};
+ ss.cancel();setTimeout(function(){go(p,0)},60)}catch(e){}}
+function hasVoice(pre){try{var v=speechSynthesis.getVoices();return!v.length||v.some(function(x){return x.lang.replace('_','-').indexOf(pre)===0})}catch(e){return true}}
 var AC;function beep(f,d){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 function good(){beep(660,.12);setTimeout(function(){beep(880,.18)},120)}function bad(){beep(220,.25)}
 function miss(word,a,m){var k=a in OTHER?a+'>'+OTHER[a]:m||'en';S.err[k]=(S.err[k]||0)+1;if(!m)S.words[word]=(S.words[word]||0)+1;save()}
@@ -219,7 +225,7 @@ function renderMap(){var m=$("worlds");m.innerHTML="";
   WORLDS.forEach(function(w){var b=document.createElement("button");b.className="world";b.style.background=w[3];b.innerHTML='<span class="ic">'+w[2]+'</span><div><b>'+w[1]+'</b><span>Nível: '+LV[S.cur[w[0]]-1]+'</span></div>';b.onclick=function(){openWorld(w[0])};m.appendChild(b)});
   }
 function openWorld(w){wd=w;var wo=WORLDS.filter(function(x){return x[0]===w})[0];$("wTitle").textContent=wo[2]+" "+wo[1];renderWorld();show("world")}
-function renderWorld(){var c=$("chips");c.innerHTML="";
+function renderWorld(){var vn=$("vnote");vn.textContent=TYPE[wd]==='e'&&!hasVoice('en')?'⚠️ Este aparelho não tem voz em inglês. Instala uma em Definições → Texto para voz (ou Idioma e teclado → Texto para voz).':'';var c=$("chips");c.innerHTML="";
   LV.forEach(function(n,i){var b=document.createElement("button");b.className="chip"+(S.cur[wd]===i+1?" on":"");b.textContent=(i+1)+". "+n;b.disabled=i+1>S.max[wd];b.onclick=function(){S.cur[wd]=i+1;save();renderWorld()};c.appendChild(b)});
   var tp=$("topics");tp.innerHTML="";if(wd==='ing')[['all','Tudo'],['n','Números'],['c','Cores e formas'],['s','Sentimentos'],['p','Países'],['g','Animais e coisas']].forEach(function(t){var b=document.createElement("button");b.className="chip"+((S.topic||'all')===t[0]?" on":"");b.textContent=t[1];b.onclick=function(){S.topic=t[0];save();renderWorld()};tp.appendChild(b)});
   var g=$("games");g.innerHTML="";(TYPE[wd]==='m'?GM:TYPE[wd]==='e'?GE:GAMES).forEach(function(x){var b=document.createElement("button");b.className="g";b.innerHTML="<i>"+x[1]+"</i>"+x[2];b.onclick=function(){startGame(x[0])};g.appendChild(b)})}
@@ -412,18 +418,23 @@ function api(m,body,keep){return fetch(API+"/state",{method:m,headers:{"X-Pin":P
 function schedulePush(){if(!syncOn()||!PIN)return;clearTimeout(pt);pt=setTimeout(function(){push(false)},8000)}
 function push(keep){if(!syncOn()||!PIN)return Promise.resolve();clearTimeout(pt);
   return api("PUT",JSON.stringify({state:S}),keep).then(function(r){if(r.status===401||r.status===429){PIN=null;try{localStorage.removeItem("al_pin")}catch(e){}syncMsg("PIN inválido. Volta a entrar.");return}if(!r.ok)throw 0;syncMsg("☁️ Guardado na nuvem")}).catch(function(){syncMsg("📴 Sem ligação: guardado só neste aparelho")})}
-function pull(){syncMsg("A ligar à nuvem…");
+function pull(ui){syncMsg("A ligar à nuvem…");
   api("GET").then(function(r){
-    if(r.status===401||r.status===429)return r.json().then(function(j){PIN=null;try{localStorage.removeItem("al_pin")}catch(e){}$("pinMsg").textContent=j.error||"PIN errado";show("pin")});
+    if(r.status===401||r.status===429)return r.json().then(function(j){PIN=null;try{localStorage.removeItem("al_pin")}catch(e){}
+      if(ui){$("pinMsg").textContent=j.error||"PIN errado";show("pin")}else syncMsg("O PIN mudou. Volta a ligar no painel dos pais.");syncUI()});
     return r.json().then(function(j){var rs=j.state;try{localStorage.setItem("al_pin",PIN)}catch(e){}
       if(rs&&(rs.ts||0)>(S.ts||0)){try{localStorage.setItem("al1",JSON.stringify(rs))}catch(e){}S=load();syncMsg("☁️ Dados carregados da nuvem")}
       else push(false);
-      renderMap();show("home")})
-  }).catch(function(){syncMsg("📴 Sem ligação: guardado só neste aparelho");renderMap();show("home")})}
-function boot(){if(!syncOn())return;try{PIN=localStorage.getItem("al_pin")}catch(e){}if(PIN)pull();else show("pin")}
-$("pinOk").onclick=function(){var v=$("pinIn").value.trim();if(!v)return;PIN=v;$("pinMsg").textContent="";pull()};
+      renderMap();hud();syncUI();
+      if(!$("pin").classList.contains("hide"))show("home");else if(!$("parent").classList.contains("hide"))renderParent()})
+  }).catch(function(){syncMsg("📴 Sem ligação: guardado só neste aparelho");if(!$("pin").classList.contains("hide"))show("home")})}
+function syncUI(){var b=$("syncBtn"),o=$("syncOff");if(!syncOn()){b.textContent="☁️ Sincronização ainda não configurada";b.disabled=true;o.classList.add("hide");return}b.disabled=false;b.textContent=PIN?"☁️ Sincronizar agora":"☁️ Ligar à nuvem com PIN";o.classList.toggle("hide",!PIN)}
+function boot(){if(!syncOn())return;try{PIN=localStorage.getItem("al_pin")}catch(e){}if(PIN)pull(false)}
+$("pinOk").onclick=function(){var v=$("pinIn").value.trim();if(!v)return;PIN=v;$("pinMsg").textContent="";pull(true)};
 $("pinIn").onkeydown=function(e){if(e.key==="Enter")$("pinOk").click()};
-$("pinSkip").onclick=function(){PIN=null;renderMap();show("home");syncMsg("📴 A guardar só neste aparelho")};
+$("pinSkip").onclick=function(){PIN=null;renderParent();show("parent")};
+$("syncBtn").onclick=function(){if(PIN)pull(true);else{$("pinMsg").textContent="";$("pinIn").value="";show("pin")}};
+$("syncOff").onclick=function(){PIN=null;try{localStorage.removeItem("al_pin")}catch(e){}syncMsg("");syncUI()};
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden"&&PIN)push(true)});
 
 /* Loja */
@@ -443,11 +454,11 @@ function renderParent(){
   $("topWords").textContent=w.length?w.map(function(x){return x+" ("+S.words[x]+")"}).join(", "):"Ainda sem erros registados.";
   var l=$("lvls");l.innerHTML="";WORLDS.forEach(function(x){var b=document.createElement("button");b.className="small";b.style.cssText="width:100%;margin-top:8px";b.textContent=x[1]+": "+LV[S.max[x[0]]-1]+" (tocar para mudar)";
     b.onclick=function(){S.max[x[0]]=S.max[x[0]]%3+1;S.cur[x[0]]=Math.min(S.cur[x[0]],S.max[x[0]]);S.hist[x[0]]=[];save();renderParent()};l.appendChild(b)});
-  sure=false;$("reset").textContent="Apagar progresso"}
+  sure=false;$("reset").textContent="Apagar progresso";syncUI()}
 $("reset").onclick=function(){if(!sure){sure=true;$("reset").textContent="Tens a certeza? Toca outra vez";return}
   try{localStorage.removeItem("al1")}catch(e){}S=load();save();hud();renderParent()};
 
-if(window.speechSynthesis)speechSynthesis.getVoices();
+if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){if(!$('world').classList.contains('hide'))renderWorld()}}
 renderMap();hud();try{getSamp()}catch(e){}boot();
 </script>
 </body>
