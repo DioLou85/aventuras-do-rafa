@@ -1,0 +1,17 @@
+{
+  "name": "Aventuras do Rafa",
+  "short_name": "Rafa",
+  "description": "Jogos para aprender português, matemática, relógio, inglês e estudo do meio.",
+  "lang": "pt-PT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e8ecef",
+  "theme_color": "#d9232d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
