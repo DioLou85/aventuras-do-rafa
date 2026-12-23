@@ -203,6 +203,7 @@ input.in{width:100%;font-size:36px;font-weight:800;text-align:center;border:3px 
   <p class="sub" id="verTxt" style="margin:4px 0 0"></p>
   <p class="sub" id="syncStat" style="margin:16px 0 0"></p>
   <button class="small" id="syncBtn" style="width:100%;margin-top:8px">☁️ Sincronizar</button>
+  <button class="small" id="diagBtn" style="width:100%;margin-top:8px">🩺 Testar a ligação à nuvem</button>
   <button class="small hide" id="syncOff" style="width:100%;margin-top:8px">Desligar a nuvem neste aparelho</button>
   <button class="small" id="voiceBtn" style="width:100%;margin-top:16px">🔊 Testar a voz (PT e EN)</button><p class="sub" id="voiceInfo" style="margin:4px 0 0"></p>
   <button class="small" id="reset" style="width:100%;margin-top:16px">Apagar progresso</button>
@@ -668,7 +669,7 @@ function aiCheck(){var it=WR.items[WR.i],k=$('ink');WR.busy=true;$('wmsg').textC
 
 /* Nuvem (Cloudflare Worker + PIN) */
 var API="https://silent-king-b8ad.diogoplour.workers.dev";
-var VER="2026-12-22.2";
+var VER="2026-12-23.1";
 var PIN=null,pt=0;
 function syncOn(){return API.indexOf("SEU-")<0}
 function syncMsg(t){var e=$("sync");if(e)e.textContent=t;var f=$("syncStat");if(f)f.textContent=t;if(!$("pin").classList.contains("hide"))$("pinMsg").textContent=t}
@@ -692,9 +693,9 @@ function diagWorker(){syncMsg("A verificar o Worker…");
   if(!j||!j.ok)syncMsg("O Worker responde, mas é uma versão antiga. Cola o código novo do Worker (worker.js) e faz Deploy.");
   else if(!j.kv)syncMsg("O Worker funciona, mas o KV não está ligado. Em Settings → Bindings, adiciona um KV com o nome RAFA e faz Deploy.");
   else if(!j.pin)syncMsg("O Worker funciona, mas falta definir o segredo PIN em Settings → Variables and secrets.");
-  else if(!j.origin)syncMsg("O Worker funciona, mas não aceita este site. O ALLOWED_ORIGIN tem de ser exatamente "+location.origin+" (sem / no fim).");
-  else syncMsg("O Worker está bem configurado. Tenta outra vez; se falhar, usa «Atualizar a app».")
- }).catch(function(){syncMsg("Não consegui falar com o Worker. Confirma o endereço da app (var API) e que o código foi publicado com Deploy. Abre "+API+"/ping no browser: deve mostrar {\"ok\":true,...}.")})}
+  else if(!j.origin)syncMsg("O Worker funciona, mas não aceita este site. Recebeu a origem «"+(j.seen||location.origin)+"» e só aceita «"+((j.allowed||[]).join(", ")||"nada (ALLOWED_ORIGIN vazio)")+"». Põe no ALLOWED_ORIGIN: "+location.origin);
+  else syncMsg("✅ O Worker está bem configurado (KV, PIN e origem «"+location.origin+"» aceites). Agora toca em «Ligar à nuvem com PIN».")
+ }).catch(function(){syncMsg("Não consegui falar com o Worker. Causas possíveis: (1) o código do Worker é antigo ou não foi publicado com Deploy, e o ALLOWED_ORIGIN não é igual a «"+location.origin+"» (o Worker antigo bloqueia tudo nesse caso); (2) o endereço da app (var API) está errado. Cola o worker.js novo, faz Deploy e abre "+API+"/ping no browser: deve mostrar {\"ok\":true,...}.")})}
 
 function syncUI(){var b=$("syncBtn"),o=$("syncOff");if(!syncOn()){b.textContent="☁️ Sincronização ainda não configurada";b.disabled=true;o.classList.add("hide");return}b.disabled=false;b.textContent=PIN?"☁️ Sincronizar agora":"☁️ Ligar à nuvem com PIN";o.classList.toggle("hide",!PIN)}
 function boot(){if(!syncOn())return;try{PIN=localStorage.getItem("al_pin")}catch(e){}if(PIN)pull(false)}
@@ -713,7 +714,7 @@ if("serviceWorker"in navigator&&location.protocol.indexOf("http")===0)navigator.
 var DEFI=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();DEFI=e;$("instBtn").classList.remove("hide")});
 $("instBtn").onclick=function(){if(DEFI){DEFI.prompt();DEFI=null;$("instBtn").classList.add("hide")}};
 window.addEventListener("appinstalled",function(){$("instBtn").classList.add("hide")});
-$("refreshBtn").onclick=doRefresh;$("updBtn").onclick=doRefresh;
+$("diagBtn").onclick=diagWorker;$("refreshBtn").onclick=doRefresh;$("updBtn").onclick=doRefresh;
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden"&&PIN)push(true)});
 
 $("voiceBtn").onclick=function(){var v=[];try{v=speechSynthesis.getVoices()}catch(e){}var f=function(p){return v.filter(function(x){return x.lang.replace('_','-').indexOf(p)===0}).length},a=f('pt'),b=f('en');

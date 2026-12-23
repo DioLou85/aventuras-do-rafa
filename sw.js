@@ -1,6 +1,6 @@
 // Service worker do "Aventuras do Rafa": abre sempre a versão mais recente quando há internet
 // e funciona offline com a última versão guardada.
-const V = 'rafa-2026-12-22.2';
+const V = 'rafa-2026-12-23.1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './favicon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
